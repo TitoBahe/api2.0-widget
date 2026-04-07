@@ -3,10 +3,11 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
-    "build": "tsc && node build.js",
+    "build": "tsc && npx terser dist/widget.js -o dist/widget.min.js --compress --no-mangle --format comments=false",
     "dev": "tsc --watch"
   },
   "devDependencies": {
+    "terser": "^5.46.1",
     "typescript": "~5.9.3"
   }
 }
