@@ -1,54 +1,49 @@
+const TEST_URL = 'https://test-ghl.fullzapp.com/webhook/ghl/v1/external-audio'
+const PRODUCTION_URL = 'https://outbound.fullzapp.com/webhook/ghl/v1/external-audio'
+const NODE_ENV = 'development'
+const API_URL = NODE_ENV === 'development' ? TEST_URL : PRODUCTION_URL
+
 // ====== FEATURES DATA ======
 
 type LangCode = "us" | "br" | "mx"
-type FeatureKey = "contact" | "location" | "poll"
-
-const allFeatures: Record<LangCode, Record<FeatureKey, string>> = {
-    us: {
-        contact: `@📬:\nContact Name: []\nOrganization: []\nNumber: []`,
-        location: `@🌎:\nTitle: []\nlatitude: []\nlongitude: []`,
-        poll: `@📊:\nName: []\nOptions: []\nMultiple Answers(1): [0]`,
-    },
-    br: {
-        contact: `@📬:\nNome do Contato: []\nOrganização: []\nNumero: []`,
-        location: `@🌎:\nTítulo: []\nlatitude: []\nlongitude: []`,
-        poll: `@📊:\nNome: []\nOpções: []\nMultiplas Respostas(1): [0]`,
-    },
-    mx: {
-        contact: `@📬:\nNombre del Contacto: []\nOrganización: []\nNúmero: []`,
-        location: `@🌎:\nTítulo: []\nlatitude: []\nlongitude: []`,
-        poll: `@📊:\nNombre: []\nOpciones: []\nRespuestas Múltiples(1): [0]`,
-    },
-}
+type FeatureKey = "button" | "poll" | "location" | "contact" | "carousel"
 
 const featuresMeta: Record<LangCode, Record<FeatureKey, { label: string; desc: string }>> = {
     us: {
-        contact: { label: "Contact", desc: "Share contact information" },
-        location: { label: "Location", desc: "Send a location pin" },
+        button: { label: "Button", desc: "Build interactive buttons" },
         poll: { label: "Poll", desc: "Create a poll" },
+        location: { label: "Location", desc: "Send a location pin" },
+        contact: { label: "Contact", desc: "Share contact information" },
+        carousel: { label: "Carousel", desc: "Build a carousel message" },
     },
     br: {
-        contact: { label: "Contato", desc: "Compartilhar informações de contato" },
-        location: { label: "Localização", desc: "Enviar uma localização" },
+        button: { label: "Botão", desc: "Criar botões interativos" },
         poll: { label: "Enquete", desc: "Criar uma enquete" },
+        location: { label: "Localização", desc: "Enviar uma localização" },
+        contact: { label: "Contato", desc: "Compartilhar informações de contato" },
+        carousel: { label: "Carrossel", desc: "Criar uma mensagem em carrossel" },
     },
     mx: {
-        contact: { label: "Contacto", desc: "Compartir información de contacto" },
-        location: { label: "Ubicación", desc: "Enviar una ubicación" },
+        button: { label: "Botón", desc: "Crear botones interactivos" },
         poll: { label: "Encuesta", desc: "Crear una encuesta" },
+        location: { label: "Ubicación", desc: "Enviar una ubicación" },
+        contact: { label: "Contacto", desc: "Compartir información de contacto" },
+        carousel: { label: "Carrusel", desc: "Crear un mensaje en carrusel" },
     },
 }
 
-const uiStrings: Record<LangCode, { title: string; desc: string; badge: string; copied: string }> = {
-    us: { title: "Message Templates", desc: "Click on a template to copy it, then paste into the GHL text area.", badge: "Click to copy", copied: "Copied!" },
-    br: { title: "Modelos de Mensagem", desc: "Clique em um modelo para copiá-lo, depois cole na área de texto do GHL.", badge: "Clique para copiar", copied: "Copiado!" },
-    mx: { title: "Plantillas de Mensaje", desc: "Haz clic en una plantilla para copiarla, luego pégala en el área de texto del GHL.", badge: "Haz clic para copiar", copied: "Copiado!" },
+const uiStrings: Record<LangCode, { title: string; desc: string }> = {
+    us: { title: "Message Builders", desc: "Click on a tool to open it in a new tab." },
+    br: { title: "Construtores de Mensagem", desc: "Clique em uma ferramenta para abrir em uma nova aba." },
+    mx: { title: "Constructores de Mensaje", desc: "Haz clic en una herramienta para abrirla en una nueva pestaña." },
 }
 
-const featureKeys: { key: FeatureKey; emoji: string }[] = [
-    { key: "contact", emoji: "📬" },
-    { key: "location", emoji: "🌎" },
-    { key: "poll", emoji: "📊" },
+const featureKeys: { key: FeatureKey; emoji: string; url: string }[] = [
+    { key: "button", emoji: "📍", url: "https://fullzapp.com/tools/button-builder" },
+    { key: "poll", emoji: "📊", url: "https://fullzapp.com/tools/poll-builder" },
+    { key: "location", emoji: "🌎", url: "https://fullzapp.com/tools/location-builder" },
+    { key: "contact", emoji: "📬", url: "https://fullzapp.com/tools/contact-builder" },
+    { key: "carousel", emoji: "🎠", url: "https://fullzapp.com/tools/carousel-builder" },
 ]
 
 const langs: { code: LangCode; flag: string }[] = [
@@ -182,7 +177,7 @@ function initFullzappWidget(): void {
     button.addEventListener("mouseout", () => { button.style.backgroundColor = "#ffffff" })
 
     const img = document.createElement("img")
-    img.src = "https://titobahe.github.io/Z_do_Fullzapp.svg"
+    img.src = "https://bucket.fullzapp.com/msg_features/public/Z_do_Fullzapp.svg"
     img.alt = "Fullzapp"
     img.style.width = "20px"
     img.style.height = "20px"
@@ -283,22 +278,15 @@ function initFullzappWidget(): void {
         desc.textContent = uiStrings[currentLang].desc
         scroll.appendChild(desc)
 
-        const badge = document.createElement("span")
-        badge.className = "fz-badge"
-        badge.textContent = uiStrings[currentLang].badge
-        scroll.appendChild(badge)
-
         // Feature cards
         featureKeys.forEach(f => {
             const meta = featuresMeta[currentLang][f.key]
             const card = document.createElement("div")
             card.className = "fz-card"
-            card.innerHTML = `<div class="fz-card-icon">${f.emoji}</div><div style="flex:1"><div class="fz-card-label">${meta.label}</div><div class="fz-card-desc">${meta.desc}</div></div><span class="fz-card-hint">copy</span>`
-            card.addEventListener("click", async () => {
-                await navigator.clipboard.writeText(allFeatures[currentLang][f.key].trim())
-                badge.className = "fz-badge success"
-                badge.textContent = `✓ ${uiStrings[currentLang].copied}`
-                setTimeout(() => { dropdown.classList.remove("open") }, 500)
+            card.innerHTML = `<div class="fz-card-icon">${f.emoji}</div><div style="flex:1"><div class="fz-card-label">${meta.label}</div><div class="fz-card-desc">${meta.desc}</div></div><span class="fz-card-hint">open</span>`
+            card.addEventListener("click", () => {
+                window.open(f.url, "_blank")
+                dropdown.classList.remove("open")
             })
             scroll.appendChild(card)
         })
@@ -487,7 +475,7 @@ function initFullzappWidget(): void {
             formData.append("contactId", ids.contactId)
 
             try {
-                const res = await fetch("https://outbound.fullzapp.com/webhook/ghl/v1/external-audio", { method: "POST", body: formData })
+                const res = await fetch(API_URL, { method: "POST", body: formData })
                 if (!res.ok) {
                     if (errEl) { errEl.textContent = `Send failed: ${res.status}`; errEl.style.display = "inline-block" }
                     return
