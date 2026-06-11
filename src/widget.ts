@@ -1,7 +1,4 @@
-const TEST_URL = 'https://test-ghl.fullzapp.com/webhook/ghl/v1/external-audio'
-const PRODUCTION_URL = 'https://outbound.fullzapp.com/webhook/ghl/v1/external-audio'
-const NODE_ENV = 'development'
-const API_URL = NODE_ENV === 'development' ? TEST_URL : PRODUCTION_URL
+const API_URL_PROD = 'https://ghl-outbound.fullzapp.com/v1/external-audio'
 
 // ====== FEATURES DATA ======
 
@@ -475,7 +472,7 @@ function initFullzappWidget(): void {
             formData.append("contactId", ids.contactId)
 
             try {
-                const res = await fetch(API_URL, { method: "POST", body: formData })
+                const res = await fetch(API_URL_PROD, { method: "POST", body: formData })
                 if (!res.ok) {
                     if (errEl) { errEl.textContent = `Send failed: ${res.status}`; errEl.style.display = "inline-block" }
                     return

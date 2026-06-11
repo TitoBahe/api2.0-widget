@@ -3,7 +3,11 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
-    "build": "tsc && npx terser dist/widget.js -o dist/widget.min.js dist/msg.manipulation.js -o dist/msg.manipulation.min.js --compress --no-mangle --format comments=false",
+    "build": "tsc && npm run minify",
+    "minify": "npm run minify:widget && npm run minify:msg && npm run minify:test",
+    "minify:widget": "terser dist/widget.js -o dist/widget.min.js --compress --no-mangle --format comments=false",
+    "minify:msg": "terser dist/msg.manipulation.js -o dist/msg.manipulation.min.js --compress --no-mangle --format comments=false",
+    "minify:test": "terser dist/widget.test.server.js -o dist/widget.test.server.min.js --compress --no-mangle --format comments=false",
     "dev": "tsc --watch"
   },
   "devDependencies": {
