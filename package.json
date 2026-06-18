@@ -4,10 +4,11 @@
   "type": "module",
   "scripts": {
     "build": "tsc && npm run minify",
-    "minify": "npm run minify:widget && npm run minify:msg && npm run minify:test",
-    "minify:widget": "terser dist/widget.js -o dist/widget.min.js --compress --no-mangle --format comments=false",
+    "minify": "npm run minify:widget && npm run minify:msg && npm run minify:test && npm run minify:audio",
+    "minify:widget": "terser dist/widget.js -o dist/widget.min.v2.js --compress --no-mangle --format comments=false",
     "minify:msg": "terser dist/msg.manipulation.js -o dist/msg.manipulation.min.js --compress --no-mangle --format comments=false",
     "minify:test": "terser dist/widget.test.server.js -o dist/widget.test.server.min.js --compress --no-mangle --format comments=false",
+    "minify:audio": "terser dist/audio.button.js -o dist/audio.button.min.js --compress --no-mangle --format comments=false",
     "dev": "tsc --watch"
   },
   "devDependencies": {
