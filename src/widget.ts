@@ -51,13 +51,24 @@ const langs: { code: LangCode; flag: string }[] = [
 
 // ====== GHL IDS ======
 
-function captureGHLIds(): { ok: true; locationId: string; contactId: string } | { ok: false; missing: string[] } {
+// The composer input carries the conversation id (id="composer-input-<conversationId>").
+// It is swapped for the editor when the composer expands, so cache the last one seen.
+let fzLastConversationId: string | null = null
+
+function fzTrackConversationId(): void {
+    const inputs = document.querySelectorAll<HTMLInputElement>('input[id^="composer-input-"]')
+    const input = Array.from(inputs).reverse().find(el => el.offsetParent !== null) ?? inputs[inputs.length - 1]
+    const id = input?.id.replace("composer-input-", "")
+    if (id) fzLastConversationId = id
+}
+
+function captureGHLIds(): { ok: true; locationId: string; contactId: string | null; conversationId: string | null } | { ok: false; missing: string[] } {
     const url = window.location.href
     const locationMatch = url.match(/location\/([a-zA-Z0-9]+)/)
     const contactMatch = url.match(/contacts\/detail\/([a-zA-Z0-9]+)/)
 
-    let contactId = contactMatch?.[1] ?? "not found"
-    const locationId = locationMatch?.[1] ?? "not found"
+    let contactId = contactMatch?.[1] ?? null
+    const locationId = locationMatch?.[1] ?? null
 
     const conversationListTab = document.getElementById("conversations-list")
     if (conversationListTab) {
@@ -65,15 +76,19 @@ function captureGHLIds(): { ok: true; locationId: string; contactId: string } | 
         contactId = activeTab?.getAttribute("contactid") || contactId
     }
 
-    const missing: string[] = []
-    if (locationId === "not found") missing.push("locationId")
-    if (contactId === "not found") missing.push("contactId")
+    // Opportunities drawer has no contactId in the DOM — fall back to the conversationId
+    fzTrackConversationId()
+    const conversationId = fzLastConversationId
 
-    if (missing.length > 0) {
+    const missing: string[] = []
+    if (!locationId) missing.push("locationId")
+    if (!contactId && !conversationId) missing.push("contactId/conversationId")
+
+    if (missing.length > 0 || !locationId) {
         console.error(`Missing IDs: ${missing.join(", ")} ❌`)
         return { ok: false, missing }
     }
-    return { ok: true, locationId, contactId }
+    return { ok: true, locationId, contactId, conversationId }
 }
 
 // ====== STYLES ======
@@ -147,6 +162,8 @@ function fzFormatTime(sec: number): string {
 // ====== MAIN WIDGET ======
 
 function initFullzappWidget(): void {
+    fzTrackConversationId()
+
     const targetDiv: HTMLElement | null = document.getElementById("conv-composer-toolbar")
 
     if (!targetDiv) return
@@ -469,7 +486,8 @@ function initFullzappWidget(): void {
             const formData = new FormData()
             formData.append("audio", audioBlob, "audio.webm")
             formData.append("locationId", ids.locationId)
-            formData.append("contactId", ids.contactId)
+            if (ids.contactId) formData.append("contactId", ids.contactId)
+            if (ids.conversationId) formData.append("conversationId", ids.conversationId)
 
             try {
                 const res = await fetch(API_URL_PROD, { method: "POST", body: formData })
