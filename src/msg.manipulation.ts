@@ -81,12 +81,11 @@ function getMessageContent(messageId: string, messageOption: Messageoption, tipt
 async function writeTextInTextarea(messageId: string, type: 'reply' | 'delete' | 'edit') {
   console.log(`[Fullzapp ${type}Button] ✏️ Inserindo texto para ID: ${messageId}`);
 
-  // 🧩 1️⃣ Localiza o painel principal
-  const mainPanel = document.querySelector('#conversations-central-panel-viewer');
-  if (!mainPanel) {
-    console.warn(`[Fullzapp ${type}Button] ⚠️ Painel principal não encontrado.`);
-    return;
-  }
+  // 🧩 1️⃣ Localiza o painel principal. O GHL nem sempre renderiza
+  // #conversations-central-panel-viewer (depende do layout/rota), então ele só
+  // restringe a busca quando existe — nunca bloqueia o clique.
+  const mainPanel: ParentNode =
+    document.querySelector('#conversations-central-panel-viewer') ?? document;
 
   // 🧩 2️⃣ Busca o input inicial (antes de abrir o textarea)
   const composerInput = mainPanel.querySelector<HTMLInputElement>('input[id^="composer-input-"]');
