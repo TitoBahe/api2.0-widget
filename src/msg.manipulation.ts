@@ -342,12 +342,22 @@ function createButtonsContainer(el: HTMLElement, messageId: string) {
   console.log(`[Fullzapp ReplyButton] ✅ Container criado e adicionado ao DOM (${messageId})`);
 }
 
+let retryTimer: ReturnType<typeof setTimeout> | null = null;
+
 function replyButton() {
-  // 🔥 Verifica se o painel já existe
-  const panel = document.querySelector('#conversation-panel');
+  // 🔥 Verifica se o painel já existe. O GHL usa id ou class, dependendo da versão da tela.
+  const panel =
+    document.querySelector('#conversation-panel') ??
+    document.querySelector('.conversation-panel');
   if (!panel) {
-    console.warn('[Fullzapp ReplyButton] ❌ Painel de conversa não encontrado. Tentando novamente em 500ms...');
-    setTimeout(replyButton, 500); // tenta novamente
+    // O MutationObserver chama esta função a cada mudança no DOM: mantém um único retry pendente.
+    if (retryTimer === null) {
+      console.warn('[Fullzapp ReplyButton] ❌ Painel de conversa não encontrado. Tentando novamente em 500ms...');
+      retryTimer = setTimeout(() => {
+        retryTimer = null;
+        replyButton();
+      }, 500);
+    }
     return;
   }
 
